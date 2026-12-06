@@ -1,5 +1,6 @@
 package com.calendar.milestone.controller;
 
+import com.calendar.milestone.controller.dto.request.user.UserDeleteRequest;
 import com.calendar.milestone.controller.dto.request.user.UserEmailChangeRequest;
 import com.calendar.milestone.controller.dto.request.user.UserPasswordChangeRequest;
 import com.calendar.milestone.controller.dto.request.user.UserPostRequest;
@@ -99,9 +100,19 @@ public class UserController {
         return apiResponse;
     }
 
+    /**
+     * JWTトークンを使用して論理的にユーザを削除する
+     * @param jwt
+     * @param userDeleteRequest
+     * @return
+     */
     @DeleteMapping
-    public int deleteUser(@AuthenticationPrincipal Jwt jwt) {
-        return userService.delete(jwtUserIdExtractor.extract(jwt));
+    public ApiResponse<Void> delete(@AuthenticationPrincipal Jwt jwt,
+        @RequestBody @Valid UserDeleteRequest userDeleteRequest) {
+        userDeleteRequest.setId(jwtUserIdExtractor.extract(jwt));
+        final ApiStatus apiStatus = userService.delete(userDeleteRequest);
+        final ApiResponse<Void> apiResponse = new ApiResponse<>(null, apiStatus);
+        return apiResponse;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

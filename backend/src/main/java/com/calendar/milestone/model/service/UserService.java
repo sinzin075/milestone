@@ -1,5 +1,6 @@
 package com.calendar.milestone.model.service;
 
+import com.calendar.milestone.controller.dto.request.user.UserDeleteRequest;
 import com.calendar.milestone.controller.dto.request.user.UserEmailChangeRequest;
 import com.calendar.milestone.controller.dto.request.user.UserPasswordChangeRequest;
 import com.calendar.milestone.controller.dto.request.user.UserPostRequest;
@@ -15,7 +16,9 @@ import com.calendar.milestone.model.value.Password;
 import com.calendar.milestone.model.value.RawPassword;
 import com.calendar.milestone.model.value.UserId;
 import com.calendar.milestone.model.value.Email;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service
@@ -161,8 +164,29 @@ public class UserService {
         return convertToUserResponse(userRepository.select(id));
     }
 
-    public int delete(int id) {
-        return userRepository.delete(id);
+
+    /** パスワードによる本人確認の行い、ユーザを論理的に削除する
+    * @param userDeleteRequest
+    * @return
+    * @throws IllegalArgumentException
+    * @throws IllegalStateException
+    */
+    @Transactional 
+    public ApiStatus delete(UserDeleteRequest userDeleteRequest) throws IllegalArgumentException , IllegalStateException {
+        final int EXPECTED_DELETED_ROWS = 1;
+        final UserId userId = UserId.of(userDeleteRequest.getId());
+        final RawPassword rawPassword = RawPassword.of(userDeleteRequest.getPassword());
+
+        if (!rawPassword.passwordMatch(userRepository.findpassword(userId))) {
+            throw new IllegalArgumentException("Invalid password.");
+        }
+        final int deleteRows = userRepository.delete(userId);
+
+        //更新行数が想定と異なる時ロールバックする
+        if(EXPECTED_DELETED_ROWS != deleteRows){
+            throw new IllegalStateException("Unexpected number of deleted rows.");
+        }
+        return ApiStatus.OK;
     }
 
 }
