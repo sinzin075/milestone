@@ -75,6 +75,22 @@ public class UserRepository {
         return password;
     }
 
+    /**
+     * ユーザIDを使用してユーザパスワードを取得する
+     * @param userId ユーザID
+     * @return エンコードされたパスワード
+     */
+    public String findpassword(final UserId userId){
+        final String sql = "select password from users where id=?";
+        return jdbcTemplate.queryForObject(sql, new RowMapper<String>(){
+            @Override 
+            public String mapRow(ResultSet rs, int rowNum)throws SQLException{
+                String passwordMap = rs.getString("password");
+                return passwordMap;
+            }
+        },userId.getValue());
+    }
+
     public int insert(User user) {
         final String sql =
                 "insert into users(name,photo,birthday,email,password) values(?,?,?,?,?)";
@@ -100,9 +116,14 @@ public class UserRepository {
         return jdbcTemplate.update(sql, password.getEncodedPassword(), id);
     }
 
-    public int delete(int id) {
-        final String sql = "update users set deleted_at=? where id=?";
-        return jdbcTemplate.update(sql, LocalDateTime.now(), id);
+    /**
+     * ユーザ情報を論理的に削除する
+     * @param userId ユーザID
+     * @return 削除した行数
+     */
+    public int delete(UserId userId) {
+        final String sql = "UPDATE users SET deleted_at=? WHERE id=? AND deleted_ad IS NULL";
+        return jdbcTemplate.update(sql, LocalDateTime.now(), userId.getValue());
     }
 
 
